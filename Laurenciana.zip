@@ -1,0 +1,105 @@
+# Laurenciana | BSIT-4A | INTE1041
+import pygame
+import os
+import sys
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+ASSETS_DIR = os.path.join(BASE_DIR, "assets")
+WIDTH, HEIGHT = 800, 600
+FPS = 60
+pygame.init()
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption("Laurenciana - Animated 2D Game | BSIT-4A")
+clock = pygame.time.Clock()
+GRASS_LIGHT = (106, 176, 76)
+GRASS_DARK = (96, 160, 68)
+def load_image(name):
+    path = os.path.join(ASSETS_DIR, name)
+    if os.path.exists(path):
+        return pygame.image.load(path).convert_alpha()
+    return None
+def make_tile():
+    tile = pygame.Surface((64, 64))
+    tile.fill(GRASS_LIGHT)
+    pygame.draw.rect(tile, GRASS_DARK, (0, 0, 64, 64), 4)
+    pygame.draw.circle(tile, (120, 190, 90), (16, 16), 8)
+    pygame.draw.circle(tile, (120, 190, 90), (48, 48), 8)
+    return tile
+def make_walk_sheet():
+    sheet = pygame.Surface((256, 64), pygame.SRCALPHA)
+    colors = [(255, 100, 100), (255, 150, 50), (255, 200, 50), (255, 150, 50)]
+    for i in range(4):
+        x = i * 64
+        pygame.draw.rect(sheet, colors[i], (x + 20, 15, 24, 30))
+        pygame.draw.circle(sheet, (255, 220, 180), (x + 32, 12), 10)
+        leg_y = 45 if i % 2 == 0 else 40
+        pygame.draw.rect(sheet, (50, 50, 200), (x + 22, 45, 8, leg_y - 35))
+        pygame.draw.rect(sheet, (50, 50, 200), (x + 34, 45, 8, 50 - leg_y))
+    return sheet
+tile_img = load_image("tile.png")
+if tile_img is None:
+    tile_img = make_tile()
+walk_sheet = load_image("walk.png")
+if walk_sheet is None:
+    walk_sheet = make_walk_sheet()
+FRAME_W, FRAME_H = 64, 64
+frames = []
+for i in range(walk_sheet.get_width() // FRAME_W):
+    frame = pygame.Surface((FRAME_W, FRAME_H), pygame.SRCALPHA)
+    frame.blit(walk_sheet, (0, 0), (i * FRAME_W, 0, FRAME_W, FRAME_H))
+    frame = pygame.transform.scale(frame, (96, 96))
+    frames.append(frame)
+player_x, player_y = WIDTH // 2, HEIGHT // 2
+SPEED = 250
+current_frame = 0
+anim_timer = 0
+ANIM_SPEED = 0.12
+facing_right = True
+font = pygame.font.SysFont("Arial", 22, bold=True)
+running = True
+while running:
+    dt = clock.tick(FPS) / 1000.0
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
+        if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+            running = False
+    keys = pygame.key.get_pressed()
+    dx, dy = 0, 0
+    if keys[pygame.K_LEFT] or keys[pygame.K_a]:
+        dx = -1
+        facing_right = False
+    if keys[pygame.K_RIGHT] or keys[pygame.K_d]:
+        dx = 1
+        facing_right = True
+    if keys[pygame.K_UP] or keys[pygame.K_w]:
+        dy = -1
+    if keys[pygame.K_DOWN] or keys[pygame.K_s]:
+        dy = 1
+    if dx != 0 and dy != 0:
+        dx *= 0.7071
+        dy *= 0.7071
+    player_x += dx * SPEED * dt
+    player_y += dy * SPEED * dt
+    player_x = max(0, min(WIDTH - 96, player_x))
+    player_y = max(0, min(HEIGHT - 96, player_y))
+    if dx != 0 or dy != 0:
+        anim_timer += dt
+        if anim_timer >= ANIM_SPEED:
+            anim_timer = 0
+            current_frame = (current_frame + 1) % len(frames)
+    else:
+        current_frame = 0
+        anim_timer = 0
+    for y in range(0, HEIGHT, tile_img.get_height()):
+        for x in range(0, WIDTH, tile_img.get_width()):
+            screen.blit(tile_img, (x, y))
+    sprite = frames[current_frame]
+    if not facing_right:
+        sprite = pygame.transform.flip(sprite, True, False)
+    screen.blit(sprite, (player_x, player_y))
+    text = font.render("Laurenciana | BSIT-4A | WASD/Arrows to Move", True, (0, 0, 0))
+    pygame.draw.rect(screen, (255, 255, 255), (10, 10, 420, 30))
+    screen.blit(text, (15, 13))
+    pygame.display.flip()
+pygame.quit()
+sys.exit()
